@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Monolithe — Prototype autonome illustré</title>
+<style>
+:root {
+  --bg:#f3efe8;
+  --paper:#fdfbf7;
+  --ink:#2f2a24;
+  --muted:#6e655a;
+  --line:#d9cfc2;
+  --line-strong:#c8b9a7;
+  --accent:#7c6550;
+  --accent-soft:#eee6db;
+  --danger:#9f3f3f;
+  --shadow:0 8px 24px rgba(74,57,41,.08);
+  --radius:22px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:Georgia, "Times New Roman", serif}
+body{min-height:100vh}
+.wrap{max-width:1560px;margin:0 auto;padding:18px}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.tab{
+  border:1px solid var(--line-strong);
+  background:var(--paper);
+  color:var(--ink);
+  padding:11px 16px;
+  border-radius:14px;
+  cursor:pointer;
+  box-shadow:var(--shadow);
+  font:inherit;
+}
+.tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.panel{display:none}
+.panel.active{display:block}
+
+.card{
+  background:linear-gradient(180deg, #fffdfa 0%, #fbf8f2 100%);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:16px;
+  box-shadow:var(--shadow);
+}
+.card.compact{padding:12px}
+.grid{display:grid;gap:16px}
+.grid-identity{grid-template-columns:minmax(0,1fr) 180px}
+.grid-top{grid-template-columns:300px minmax(0,1fr)}
+.grid-main{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid-deck{grid-template-columns:1.05fr .95fr}
+.stack{display:grid;gap:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.controls-line{display:flex;gap:10px;align-items:center;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:2px}
+.controls-line button{flex:0 0 auto;white-space:nowrap}
+.row-between{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+h1,h2,h3,h4,p{margin:0}
+h3{font-size:1.35rem}
+label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:5px}
+input, select, textarea{
+  width:100%;
+  border:1px solid var(--line);
+  background:white;
+  color:var(--ink);
+  border-radius:14px;
+  padding:11px 12px;
+  font:inherit;
+}
+textarea{min-height:220px;resize:vertical}
+.badge{
+  display:inline-flex;
+  align-items:center;
+  border:1px solid var(--line);
+  background:#fff;
+  border-radius:999px;
+  padding:4px 9px;
+  font-size:.76rem;
+  white-space:nowrap;
+}
+.badge.secondary{background:var(--accent-soft)}
+.badge.status{background:#f7f1e7}
+.badge.blocked{background:#fff0f0;color:var(--danger);border-color:#e7b5b5}
+.note{font-size:.84rem;color:var(--muted)}
+.separator{height:1px;background:linear-gradient(90deg, transparent, var(--line-strong), transparent);margin:8px 0 10px 0}
+
+button{
+  font:inherit;
+  border:1px solid var(--line-strong);
+  background:#fff;
+  color:var(--ink);
+  border-radius:12px;
+  padding:9px 12px;
+  cursor:pointer;
+  transition:.15s ease;
+}
+button:hover{background:#faf5ee}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.ghost{background:transparent}
+
+.portrait-wrap{
+  width:170px;
+  border:1px solid var(--line);
+  border-radius:26px;
+  padding:8px;
+  background:linear-gradient(180deg,#f9f5ee,#efe4d7);
+  box-shadow:var(--shadow);
+}
+.portrait-wrap img{
+  width:100%;
+  aspect-ratio:2/3;
+  object-fit:cover;
+  border-radius:20px;
+  display:block;
+}
+
+.gauge{
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:rgba(255,255,255,.65);
+  padding:10px;
+}
+.gauge-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.boxes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.box{
+  width:24px;height:24px;border:1px solid var(--line-strong);border-radius:5px;background:#fff;cursor:pointer;
+}
+.box.filled{background:var(--ink);border-color:var(--ink)}
+.box.limit{outline:1px solid var(--accent)}
+.mini-actions{display:flex;gap:6px;flex-wrap:wrap}
+.mini-actions button{padding:5px 8px;border-radius:8px}
+
+.skill-card{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:12px;
+  min-width:0;
+}
+.skill-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.skill-name{font-weight:bold;font-size:1.02rem}
+.pillrow{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.detail{display:grid;gap:9px}
+.detail-title{font-size:.67rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.skill-text{font-size:.92rem;line-height:1.45}
+.skill-card.selectable.selected{border-color:var(--accent);background:var(--accent-soft)}
+.skill-card.selectable{cursor:pointer;text-align:left;width:100%}
+
+.slot{min-height:430px}
+.slot.consumed{opacity:.58}
+.slot-title{text-align:center;font-size:1.08rem;font-weight:bold}
+.slot-actions{display:flex;justify-content:space-between;gap:8px;margin-top:12px}
+
+.hand-grid, .discard-grid, .deckfinal-grid, .choice-grid{display:grid;gap:12px}
+.choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hand-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.discard-grid, .deckfinal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bottom-grid{display:grid;gap:16px;grid-template-columns:1fr 1fr}
+.deck-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.stat{border:1px solid var(--line);border-radius:16px;padding:14px;background:rgba(255,255,255,.7)}
+.stat-num{font-size:1.85rem;font-weight:bold}
+.scroll{max-height:470px;overflow:auto;padding-right:4px}
+.history{max-height:230px;overflow:auto;border:1px dashed var(--line-strong);border-radius:16px;padding:10px;background:#fcfaf6}
+.remove-item.removed{border-color:var(--danger);background:#fff5f5}
+.hover-preview{
+  position:fixed;
+  z-index:9999;
+  display:none;
+  max-width:520px;
+  width:min(520px, calc(100vw - 32px));
+  background:linear-gradient(180deg, #fffdfa 0%, #fbf8f2 100%);
+  border:1px solid var(--line-strong);
+  border-radius:20px;
+  padding:14px;
+  box-shadow:0 18px 42px rgba(52,38,25,.18);
+  pointer-events:none;
+}
+.hover-preview.visible{display:block}
+.hover-preview .skill-card{border:none;padding:0;background:transparent;box-shadow:none}
+
+
+@media (max-width: 1180px) {
+  .grid-top,.grid-main,.grid-deck,.grid-identity,.choice-grid,.discard-grid,.deckfinal-grid,.hand-grid,.bottom-grid{grid-template-columns:1fr}
+  .portrait-wrap{width:180px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab active" data-tab="fiche">Table de jeu</button>
+    <button class="tab" data-tab="notes">Notes</button>
+    <button class="tab" data-tab="deck">Deck</button>
+  </div>
+  <section id="fiche" class="panel active"></section>
+  <section id="notes" class="panel"></section>
+  <section id="deck" class="panel"></section>
+</div>
+<div id="hoverPreview" class="hover-preview"></div>
+
+<script>
+const STORAGE_KEY = "monolithe-html-prototype-illustrated-v1";
+const INITIATION_LIMIT = 5;
+const FINAL_DECK_SIZE = 12;
+
+const PORTRAITS = {
+  "Sakkash": "images/sakkash.png",
+  "Ohbar": "images/ohbar.png",
+  "Bordoth": "images/bordoth.png",
+  "Grinosh": "images/grinosh.png",
+  "Nevask": "images/nevask.png",
+  "Eldéens": "images/eldeens.png",
+  "Lagos - Aéropacte": "images/lagos.png",
+  "Lagos - Éminent": "images/lagos.png",
+  "Lagos - Contrebas": "images/lagos.png",
+  "Lagos - Tenancier": "images/lagos.png",
+  "Shur": "images/shur.png",
+  "Kuhas": "images/kuhas.png"
+};
+
+const RACES = {
+  "Sakkash": { physique: 3, mentale: 5, sociale: 6, basePeuple: "Sakkash" },
+  "Ohbar": { physique: 5, mentale: 6, sociale: 3, basePeuple: "Ohbar" },
+  "Bordoth": { physique: 6, mentale: 5, sociale: 3, basePeuple: "Bordoth" },
+  "Grinosh": { physique: 6, mentale: 3, sociale: 5, basePeuple: "Grinosh" },
+  "Nevask": { physique: 4, mentale: 6, sociale: 4, basePeuple: "Nevask" },
+  "Eldéens": { physique: 6, mentale: 4, sociale: 4, basePeuple: "Eldéens" },
+  "Lagos - Aéropacte": { physique: 5, mentale: 4, sociale: 5, basePeuple: "Lagos", caste: "Aeropacte" },
+  "Lagos - Éminent": { physique: 5, mentale: 4, sociale: 5, basePeuple: "Lagos", caste: "Eminent" },
+  "Lagos - Contrebas": { physique: 5, mentale: 4, sociale: 5, basePeuple: "Lagos", caste: "Contrebas" },
+  "Lagos - Tenancier": { physique: 5, mentale: 4, sociale: 5, basePeuple: "Lagos", caste: "Tenancier" },
+  "Shur": { physique: 4, mentale: 5, sociale: 5, basePeuple: "Shur" },
+  "Kuhas": { physique: 5, mentale: 5, sociale: 4, basePeuple: "Kuhas" },
+};
+
+const DOMAINES = ["Physique","Mental","Social"];
+const AXIS_KEY = { Physique:"physique", Mental:"mentale", Mentale:"mentale", Social:"sociale", Sociale:"sociale" };
+
+const BASE_SKILLS = [
+  { id:"base-phys-eng", name:"Présence imposée", famille:"Engagement", axe:"Physique", type:"Base", cout:1, posture:"S’exposer physiquement de manière assumée en occupant l’espace.", detailLabel:"Altération (choisir une)", detail:"Équilibre fragilisé — Maintenir une posture stable demande davantage d’attention et d’effort.\nTension corporelle — Le corps se raidit, réduisant la souplesse et l’aisance des mouvements.\nFatigue structurelle — L’endurance immédiate s’érode, rendant toute nouvelle exposition physique plus coûteuse.", lecture:"Je suis là, je prends l’axe." },
+  { id:"base-phys-ten", name:"Maintien sous contrainte", famille:"Tenue", axe:"Physique", type:"Base", cout:1, posture:"Maintenir une présence physique contrôlée afin d’éviter toute aggravation immédiate.", detailLabel:"Altération (choisir une)", detail:"Posture instable — Tenir la position exige un effort constant et devient difficile à prolonger.\nRigidité corporelle — Les ajustements fins deviennent plus lents et plus contraignants.\nCharge physique accrue — Soutenir l’effort demande désormais une concentration et une endurance supérieures.", lecture:"Je reste sans empirer." },
+  { id:"base-phys-det", name:"Déplacement d’axe", famille:"Détournement", axe:"Physique", type:"Base", cout:1, posture:"Modifier son engagement physique pour ne plus maintenir une présence sur le même axe.", detailLabel:"Altération (choisir une)", detail:"Perte de repères corporels — S’orienter et anticiper les déplacements demande un effort accru.\nCoordination altérée — Les gestes deviennent moins précis et plus coûteux à enchaîner.\nEffort dispersé — L’énergie physique se répartit mal, rendant les actions prolongées difficiles à soutenir.", lecture:"Je ne suis plus là où ça s’exerce." },
+  { id:"base-men-eng", name:"Exposition lucide", famille:"Engagement", axe:"Mental", type:"Base", cout:1, posture:"S’exposer mentalement de manière consciente face à une situation.", detailLabel:"Altération (choisir une)", detail:"Perte de recul — La capacité à prendre de la distance s’émousse.\nFixation durable — La flexibilité mentale se réduit ; changer d’interprétation devient plus difficile.\nFatigue cognitive — L’endurance mentale s’érode, rendant toute nouvelle exposition plus coûteuse.", lecture:"Je m’avance intérieurement." },
+  { id:"base-men-ten", name:"Stabilité minimale", famille:"Tenue", axe:"Mental", type:"Base", cout:1, posture:"Maintenir une cohérence intérieure suffisante pour ne pas basculer.", detailLabel:"Altération (choisir une)", detail:"Difficulté à trancher — La capacité à prendre une décision nette s’émousse.\nCharge mentale accrue — Maintenir l’attention et organiser ses pensées demande davantage d’effort.\nRepli intérieur — La disponibilité mentale se réduit, même sans retrait volontaire.", lecture:"Je ne bascule pas." },
+  { id:"base-men-det", name:"Reconfiguration mentale", famille:"Détournement", axe:"Mental", type:"Base", cout:1, posture:"Modifier sa lecture intérieure afin de ne plus soutenir la situation sur le même cadre.", detailLabel:"Altération (choisir une)", detail:"Repères instables — S’appuyer sur des certitudes devient plus difficile.\nCohérence fragile — Maintenir un cadre de pensée stable demande davantage d’attention.\nRetour au simple coûteux — Revenir à une lecture familière ou évidente exige un effort conscient.", lecture:"Je cesse de soutenir ce cadre." },
+  { id:"base-soc-eng", name:"Prise de position", famille:"Engagement", axe:"Social", type:"Base", cout:1, posture:"S’exposer socialement en affirmant une position lisible.", detailLabel:"Altération (choisir une)", detail:"Réversibilité réduite — Revenir sur sa position ou la nuancer devient plus difficile.\nRigidité relationnelle — Adapter son discours ou sa posture aux interlocuteurs demande davantage d’effort.\nMarge sociale amoindrie — La latitude pour changer de rôle ou de registre social se resserre.", lecture:"Je me place clairement." },
+  { id:"base-soc-ten", name:"Tenue relationnelle", famille:"Tenue", axe:"Social", type:"Base", cout:1, posture:"Maintenir une position sociale sans l’aggraver ni la redéfinir.", detailLabel:"Altération (choisir une)", detail:"Distance émotionnelle accrue — Créer ou maintenir un lien demande davantage d’effort.\nPrésence sociale affaiblie — Peser dans l’échange ou être pris en compte devient plus difficile.\nRetenue persistante — L’expression spontanée se fait plus rare ou plus coûteuse.", lecture:"Je tiens ma place sans l’aggraver." },
+  { id:"base-soc-det", name:"Détournement social", famille:"Détournement", axe:"Social", type:"Base", cout:1, posture:"Modifier son engagement social afin de ne plus répondre sur le même terrain.", detailLabel:"Altération (choisir une)", detail:"Lisibilité réduite — Faire comprendre clairement ses intentions sociales devient plus difficile.\nAncrage social fragilisé — S’inscrire durablement dans un rôle ou un cadre demande davantage d’effort.\nRéengagement coûteux — Revenir frontalement dans l’échange social exige un effort conscient.", lecture:"Je ne joue plus sur ce terrain." }
+];
+
+const PEOPLE_SKILLS = {
+  Sakkash: [
+    { id:"sakkash-faire-mentir-regard", name:"Faire mentir le regard", famille:"Détournement", axe:"Mental", type:"Peuple", cout:2, posture:"Employer le Sable-Miroir sous tension pour faire regarder ailleurs sur le point qui compte vraiment : main, bourse, sceau, reflet, attache, ouverture proche ou outil bref.", detailLabel:"Altération", detail:"Repères altérés — Revenir d’emblée à une lecture nette et stable devient plus difficile.", lecture:"Je fais regarder ailleurs." },
+    { id:"sakkash-prendre-ecart", name:"Prendre l’écart", famille:"Engagement", axe:"Physique", type:"Peuple", cout:1, posture:"Se jeter dans le relâchement d’une ligne, d’une garde, d’un passage ou d’un rythme pour passer où l’on n’était pas attendu, agir, puis ne plus être là où l’on te reprend.", detailLabel:"Conséquence obligatoire", detail:"Si le monde veut le reprendre aussitôt, la scène bascule en poursuite, en rabattement ou en coupure ; elle ne peut pas rester une simple tenue de ligne.", lecture:"Je passe par l’ouverture." },
+    { id:"sakkash-porter-bon-signe", name:"Porter le bon signe", famille:"Engagement", axe:"Social", type:"Peuple", cout:1, posture:"Montrer un signe porté — voile, bijou, bourse, outil, sceau, attache ou marque de route — pour être pris d’abord pour quelqu’un qui a sa place ici : attendu, couvert, mandaté ou déjà lié à cette affaire.", detailLabel:"Conséquence obligatoire", detail:"Si le monde refuse cette lecture, il doit contester le signe lui-même : l’ouvrir, le vérifier, le saisir ou le briser. Il ne peut pas poursuivre comme s’il n’avait rien vu.", lecture:"Je montre ce qu’il faut voir." },
+    { id:"sakkash-changement-pavillon", name:"Changement de pavillon", famille:"Détournement", axe:"Social", type:"Peuple", cout:1, posture:"Quand on cherche déjà à te fixer comme intrus, débiteur, proie ou coupable, te présenter aussitôt autrement : guide, acheteur, convoyeur, garant, témoin ou intermédiaire.", detailLabel:"Conséquence obligatoire", detail:"Si le monde refuse ce nouveau pavillon, la scène ne peut plus rester un échange négocié : elle bascule en conflit.", lecture:"Tu ne me liras pas seulement comme ça." },
+    { id:"sakkash-faire-du", name:"Faire dû", famille:"Engagement", axe:"Social", type:"Peuple", cout:1, posture:"Quand l’autre veut obtenir de toi quelque chose — passage, silence, renoncement, service, bien, information ou obéissance — nommer aussitôt ce que cela te devra en retour, et le poser entre vous comme un dû clair.", detailLabel:"Conséquence obligatoire", detail:"Le monde doit soit reconnaître ce dû, soit faire basculer la scène en conflit. Il ne peut pas poursuivre comme si rien n’était dû.", lecture:"Ce que tu prends me sera dû." }
+  ],
+  Ohbar: [
+    { id:"ohbar-port-charge", name:"Port de la Charge", famille:"Tenue", axe:"Mental", type:"Peuple", cout:1, posture:"Prendre sur toi une pression déjà engagée dans la scène pour qu’elle cesse de peser sur un autre et qu’elle ait désormais un porteur net.", detailLabel:"Altération", detail:"Charge intériorisée — Relâcher, partager ou laisser filer ce que tu as pris sur toi devient plus difficile.", lecture:"Ça passe par moi." },
+    { id:"ohbar-ancrage-bouclier", name:"Ancrage du Bouclier", famille:"Tenue", axe:"Mental", type:"Peuple", cout:1, posture:"Planter le bouclier runique sur le point qui compte, t’y aligner de face et tenir là plutôt que céder du terrain ou laisser le passage flotter.", detailLabel:"Altération", detail:"Fixité coûteuse — Quitter l’alignement, reprendre du mouvement ou élargir ton attention demande un effort conscient.", lecture:"Ça s’arrête ici." },
+    { id:"ohbar-serment-expose", name:"Serment exposé", famille:"Engagement", axe:"Mental", type:"Peuple", cout:1, posture:"Prononcer devant témoins ce qui devra être gardé, rétabli ou empêché ici, et te lier publiquement à cette mesure sans retrait.", detailLabel:"Conséquence obligatoire", detail:"Si une pression contredit ouvertement ce serment sans que tu y répondes, tu dois agir immédiatement dans le sens de ce que tu as prononcé.", lecture:"Ce qui doit tenir a été dit." },
+    { id:"ohbar-incarner-ordre", name:"Incarner l’Ordre", famille:"Engagement", axe:"Mental", type:"Peuple", cout:2, posture:"Accomplir un rite visible d’immobilisation sacrée, exposer tes runes et demeurer là, sans parole ni initiative, comme mesure vivante de ce qui ne doit pas être franchi.", detailLabel:"Conséquence obligatoire", detail:"Si une pression agit malgré cette incarnation, tu dois répondre immédiatement par une action sévère et explicite conforme à l’Ordre.", lecture:"Passez, et vous vous déclarez." }
+  ],
+  Bordoth: [
+    { id:"bordoth-prendre-place-haute", name:"Prendre la place haute", famille:"Engagement", axe:"Physique", type:"Peuple", cout:1, posture:"Monter prendre l’endroit qui commande la scène et t’y exposer pour que les autres doivent d’abord te faire céder s’ils veulent avancer.", detailLabel:"Particularité mécanique", detail:"Jusqu’à la fin de la séquence, la première pression qui conteste cet endroit vous désigne comme personnage principalement concerné.", lecture:"Qu’ils me fassent descendre." },
+    { id:"bordoth-porter-bris", name:"Porter le bris", famille:"Tenue", axe:"Physique", type:"Peuple", cout:1, posture:"Prendre sur toi le bris, la tension ou le déséquilibre, et accepter que cela tienne désormais par ton corps plutôt que de retomber aussitôt ailleurs.", detailLabel:"Conséquence obligatoire", detail:"Si ce que vous portez appelle une nouvelle pression dans la séquence, vous devez y répondre. Vous ne pouvez pas le faire par Détournement.", lecture:"Si ça rouvre, c’est pour moi." },
+    { id:"bordoth-nommer-honte", name:"Nommer la honte", famille:"Engagement", axe:"Social", type:"Peuple", cout:1, posture:"Dire devant témoins la faute, la lâcheté ou le reniement qu’on voulait garder couvert, et forcer chacun à se situer par rapport à ce qui vient d’être mis au jour.", detailLabel:"Conséquence obligatoire", detail:"Si ce que vous avez nommé est nié, couvert ou minimisé dans la séquence, vous devez le redire, le préciser ou l’exiger à nouveau publiquement. Vous ne pouvez pas le laisser retourner au non-dit.", lecture:"Je le dis, et ça ne retournera pas dessous." }
+  ],
+  Grinosh: [
+    { id:"grinosh-rappeler-essentiel", name:"Rappeler à l’essentiel", famille:"Engagement", axe:"Social", type:"Peuple", cout:1, posture:"Ramener la situation à ce qui fait encore tenir le groupe, et faire passer le reste après.", detailLabel:"Conséquence obligatoire", detail:"Si, dans la suite de la séquence, une pression compromet directement ce qui a ainsi été rappelé, vous devez y répondre avant de soutenir autre chose.", lecture:"Je rabats sur le vital." },
+    { id:"grinosh-amortir-casse", name:"Amortir la casse", famille:"Tenue", axe:"Physique", type:"Peuple", cout:1, posture:"Tenir ce qui peut encore être sauvé, et laisser le reste se perdre plutôt que tout voir céder d’un coup.", detailLabel:"Particularité mécanique", detail:"Cette compétence n’annule pas la pression. Après résolution, la séquence ne soutient plus tout ce qu’elle portait au départ : elle ne soutient plus que ce qui a pu être sauvé ; le reste est laissé à la casse.", lecture:"Je tiens le noyau." },
+    { id:"grinosh-briser-appuis", name:"Briser les appuis", famille:"Engagement", axe:"Physique", type:"Peuple", cout:2, posture:"Entrer de face là où l’autre tient encore sa marche, sa charge ou sa poursuite, pour qu’il ne tienne plus ensemble.", detailLabel:"Conséquence obligatoire", detail:"Si, dans la suite de la séquence, cet ensemble continue de tenir sur le même appui, vous devez y revenir avant d’élargir l’affrontement ou d’en changer l’objet.", lecture:"Je vais au porteur." },
+    { id:"grinosh-garder-voie-ouverte", name:"Garder voie ouverte", famille:"Détournement", axe:"Physique", type:"Peuple", cout:1, posture:"Mettre ton corps là où l’espace se ferme pour qu’un passage reste encore praticable avant d’être contraint tout à fait.", detailLabel:"Conséquence obligatoire", detail:"Si, dans la suite de la séquence, la même fermeture continue de tenir, vous devez revenir garder voie ouverte avant de soutenir autre chose.", lecture:"J’ouvre avant fermeture." }
+  ],
+  Nevask: [
+    { id:"nevask-garder-repere", name:"Garder un repère", famille:"Tenue", axe:"Mental", type:"Peuple", cout:1, posture:"Quand une parole insiste, qu’un doute s’étend ou qu’une présence trouble cherche à t’entraîner trop loin, te fixer sur un détail vérifiable — un appui, une marque, un souffle, un fait certain — et ne répondre qu’à partir de lui sans suivre tout ce que le reste voudrait ouvrir.", detailLabel:"Altération", detail:"Pensée raccourcie — ensuite, tenir un raisonnement ample, nuancer longuement ou ouvrir plusieurs pistes à la fois demande davantage d’effort.", lecture:"Je me tiens à ce que je peux vérifier." },
+    { id:"nevask-fermer-dedans", name:"Fermer le dedans", famille:"Tenue", axe:"Mental", type:"Peuple", cout:2, posture:"Te river entièrement à une tâche matérielle immédiate — souffle, appui, prise, cadence, ligne à tenir — jusqu’à ne plus laisser de prise à la parole, au doute ni à l’interprétation.", detailLabel:"Particularité mécanique", detail:"Si la séquence continue immédiatement contre toi, la prochaine pression qui t’est adressée doit être physique.", lecture:"Je force le monde à venir au contact." },
+    { id:"nevask-tenir-seuil", name:"Tenir le seuil", famille:"Tenue", axe:"Physique", type:"Peuple", cout:1, posture:"Quand quelque chose tient encore mais casserait si on le force, prendre la charge sur toi, retenir l’élan, et continuer sans tirer plus que ce que la situation peut porter.", detailLabel:"Altération", detail:"Corps raidi — repartir vite, changer brusquement d’allure ou encaisser un effort explosif demande davantage d’effort.", lecture:"Je tiens sans forcer." },
+    { id:"nevask-parler-charge", name:"Parler à sa charge", famille:"Détournement", axe:"Social", type:"Peuple", cout:1, posture:"Quand on veut te faire répondre pour plus large que toi, rabattre la parole sur ce que tu as vu, fait, accepté ou porté toi-même, et refuser le reste.", detailLabel:"Particularité mécanique", detail:"Si la séquence continue immédiatement contre toi sur l’axe social, la prochaine pression doit porter sur un fait, un acte ou un engagement qui te concerne directement. Pas sur un ‘vous’, pas sur du diffus, pas sur une responsabilité élargie.", lecture:"Je ne réponds qu’à ma charge." }
+  ],
+  "Eldéens": [
+    { id:"eldeens-nommer-dissonance", name:"Nommer la dissonance", famille:"Engagement", axe:"Mental", type:"Peuple", cout:1, posture:"Quand quelque chose te trouble sans encore se laisser fixer clairement, ou quand un geste, une parole, un silence, une présence, un lien ou une transformation commence à sortir de la forme tenue ici, chercher où se loge la dissonance, puis la désigner nettement en parole, en signe ou en marque, et t’exposer à partir de cet écart au lieu de le laisser flotter.", detailLabel:"Altération", detail:"Tolérance au flou réduite — ensuite, laisser un écart mineur en suspens, supporter une ambiguïté ou attendre avant de qualifier quelque chose demande davantage d’effort.", lecture:"Je cherche l’écart, puis je le nomme." },
+    { id:"eldeens-passer-decharge", name:"Passer par la décharge", famille:"Détournement", axe:"Mental", type:"Peuple", cout:1, posture:"Quand ce que tu contiens commence à brouiller ta lecture, ton maintien ou ta mesure, le faire passer par une forme d’extériorisation admise — parole codée, chant bref, geste réglé, confrontation rituelle ou décharge collective reconnue — pour ne plus le porter intérieurement sous la même forme.", detailLabel:"Altération", detail:"Réserve ajourée — ensuite, ravaler sans signe ce qui monte, reprendre un silence plein ou tout refermer d’un coup demande davantage d’effort.", lecture:"Je ne garde plus cela dedans de la même manière." },
+    { id:"eldeens-tenir-masque", name:"Tenir le masque", famille:"Tenue", axe:"Social", type:"Peuple", cout:1, posture:"Quand on cherche à t’arracher à la charge, au domaine ou à la figure que tu tiens ici — soupçon, mise en cause, regard, ordre, appel au lien privé ou à l’émotion — garder le masque, le maintien et la parole réglée, et ne répondre qu’à partir de cette forme visible au lieu de redevenir un visage privé.", detailLabel:"Altération", detail:"Visage retiré — ensuite, demander grâce, parler en ton nom propre, laisser paraître un attachement privé ou chercher une proximité spontanée demande davantage d’effort.", lecture:"Je ne redeviens pas quelqu’un de privé ici." },
+    { id:"eldeens-garder-alignement", name:"Garder l’alignement", famille:"Tenue", axe:"Physique", type:"Peuple", cout:1, posture:"Quand la posture, l’appui, l’orientation ou la disposition du corps commencent à se défaire, reprendre la ligne correcte et t’y maintenir pour que le désordre ne gagne pas plus loin.", detailLabel:"Altération", detail:"Corps recalé — ensuite, rompre d’un coup ta ligne, repartir dans l’élan ou improviser un geste large demande davantage d’effort.", lecture:"Je reprends la bonne ligne avant que le corps ne se défasse." }
+  ],
+  Lagos: [
+    { id:"lagos-entrer-prise", name:"Entrer par la prise", famille:"Engagement", axe:"Physique", type:"Peuple", cout:1, posture:"Quand il faut agir tout de suite, engager ton corps en prenant ce qui peut encore être saisi, retenu, porté, déplacé ou accroché — charge, corde, bras, vêtement, outil, rambarde, harnais ou appui — pour faire partir l’action de cette prise.", detailLabel:"Altération", detail:"Prise insistante — ensuite, lâcher franchement, reculer sans contact ou revenir à un geste simple et dégagé demande davantage d’effort.", lecture:"J’entre en prenant ce qui tient encore." },
+    { id:"lagos-mettre-terrasse", name:"Mettre en terrasse", famille:"Engagement", axe:"Social", type:"Peuple", cout:1, posture:"Sortir l’échange de l’entre-soi pour le porter dans un cadre visible : témoins, préséance, annonce, jugement, regard collectif ou simple exposition publique, afin que chacun soit replacé dans un ordre lisible.", detailLabel:"Altération", detail:"Exposition tenue — ensuite, revenir au privé, au demi-mot ou à l’allusif demande davantage d’effort.", lecture:"Je rends la scène visible." },
+    { id:"lagos-soutenir-regard", name:"Soutenir le regard", famille:"Tenue", axe:"Social", type:"Peuple", cout:1, posture:"Quand on te met sous regard pour te faire céder, te justifier ou lâcher ce que tu tiens, garder les yeux levés, la tenue du corps et la charge en main jusqu’à ce que l’autre doive en faire davantage pour te faire rompre.", detailLabel:"Altération", detail:"Maintien raidi — ensuite, demander appui, céder la face ou quitter la tenue publique demande davantage d’effort.", lecture:"Je tiens sous regard sans lâcher ce que je porte." },
+    { id:"lagos-se-mesurer", name:"Se mesurer à son étage", famille:"Détournement", axe:"Mental", type:"Peuple", cout:2, posture:"Quand la scène t’oblige à répondre plus large, plus haut ou plus bas que ce que tu peux réellement soutenir, réévaluer ta place dans cette situation et ne répondre qu’à l’étage que tu es effectivement capable de tenir.", detailLabel:"Conséquence obligatoire", detail:"Pour le reste de la séquence, tu ne peux ni parler ni agir comme si tu portais un autre étage que celui que tu as reconnu tenir.", lecture:"Je me calibre à ce que je peux vraiment porter ici." },
+    { id:"lagos-faire-manquer", name:"Faire manquer l’étage", famille:"Détournement", axe:"Physique", type:"Peuple", cout:1, posture:"Quand la ligne directe se ferme ou se jette sur toi, déplacer ton corps et ton appui d’un demi-niveau — marche, rampe, rebord, charge, corde, galerie ou foule étagée — pour que l’élan, la poursuite ou la fermeture continue sur le mauvais plan.", detailLabel:"Altération", detail:"Ligne décalée — ensuite, reprendre un affrontement simple et frontal sur le même plan demande davantage d’effort.", lecture:"Je fais rater le bon niveau." }
+  ],
+  Shur: [
+    { id:"shur-designer-maillon", name:"Designer le maillon", famille:"Engagement", axe:"Mental", type:"Peuple", cout:1, posture:"Quand chacun part dans une autre direction, arrêter la scène sur un seul point qui tient encore le reste — registre, accès, relais, poste, cadence — et ne plus traiter le reste comme prioritaire tant qu’il n’a pas été repris.", detailLabel:"Particularité mécanique", detail:"Si la séquence continue immédiatement contre toi, la prochaine pression doit soit contester ce maillon, soit montrer explicitement qu’aucun point local ne suffit.", lecture:"Je force la scène à passer par son maillon." },
+    { id:"shur-reprendre-ligne-min", name:"Reprendre la ligne minimale", famille:"Tenue", axe:"Mental", type:"Peuple", cout:1, posture:"Quand la scène se brouille sans encore rompre, reprendre la ligne de traitement la plus simple et s’y tenir sans prétendre régler le reste.", detailLabel:"Altération", detail:"Tolérance à l’arrêt réduite — ensuite, laisser une ligne se suspendre, admettre une interruption franche ou accepter qu’on cesse provisoirement de traiter quelque chose demande davantage d’effort.", lecture:"Je maintiens le minimum qui tient encore." },
+    { id:"shur-tenir-place-utile", name:"Tenir la place utile", famille:"Tenue", axe:"Social", type:"Peuple", cout:1, posture:"Quand on cherche à te disqualifier, te remplacer, t’écarter ou te réduire à une personne contestable, continuer à tenir ce que tu fais encore circuler ici — accès, répartition, registre, transmission, surveillance, accueil, coordination, autorisation, poste visible — au lieu de défendre ta personne en bloc.", detailLabel:"Altération", detail:"Fonction d’abord — ensuite, parler en ton nom propre, réclamer pour toi-même ou faire valoir autre chose que ta fonction demande davantage d’effort.", lecture:"Je tiens le poste avant de me défendre." },
+    { id:"shur-depersonnaliser-cas", name:"Dépersonnaliser le cas", famille:"Détournement", axe:"Social", type:"Peuple", cout:1, posture:"Quand on cherche à te prendre de face — faute, soupçon, colère, exigence ou mise en cause — retirer l’échange de ta personne et en faire un cas borné : incident, irrégularité, écart, charge localisée, point à traiter.", detailLabel:"Particularité mécanique", detail:"Si la séquence continue immédiatement contre toi sur l’axe social, la prochaine pression doit soit repersonnaliser explicitement l’attaque, soit prendre pour centre le cas borné que tu as posé.", lecture:"Je sors du face-à-face." },
+    { id:"shur-trouver-marge", name:"Trouver une marge praticable", famille:"Détournement", axe:"Physique", type:"Peuple", cout:1, posture:"Quand ton appui, ton placement ou ton dégagement ne tient plus, trouver aussitôt une marge praticable — bord, ouverture, repère, appui, rythme — au lieu de forcer là où le corps ne suit plus.", detailLabel:"Particularité mécanique", detail:"Si la séquence continue immédiatement contre toi, la prochaine pression physique doit soit couper aussi cette marge praticable, soit établir clairement qu’il n’en reste aucune à exploiter.", lecture:"Je retrouve ce qui laisse encore passer." }
+  ],
+  Kuhas: [
+    { id:"kuha-ne-pas-laisser-coller", name:"Ne pas laisser coller", famille:"Détournement", axe:"Social", type:"Peuple", cout:1, posture:"Quand une faute, un refus ou une décision commence à coller à un seul nom, la faire glisser avant que toute la scène se referme là-dessus.", detailLabel:"Particularité mécanique", detail:"Si la pression sociale à laquelle vous répondez désigne clairement un seul responsable, un seul fautif ou un seul refus, elle ne tient pas telle quelle. Elle doit soit en désigner plusieurs, soit devenir un affrontement ouvert.\nAltération : Désignation nette coûteuse — Accuser franchement, fermer la scène sur un seul responsable ou exiger un oui ou non immédiat demande un effort conscient.", lecture:"Ça ne collera pas sur un seul." },
+    { id:"kuha-baisser-crete", name:"Baisser la crête", famille:"Engagement", axe:"Social", type:"Peuple", cout:1, posture:"T’exposer en posant un chant grave de Gûtur pour faire redescendre la montée d’un échange et obliger chacun à se régler sur un tempo plus bas.", detailLabel:"Conséquence obligatoire", detail:"Si le monde veut remonter malgré ce chant, il doit le rompre franchement : couvrir la voix, couper court, donner un ordre, menacer, frapper ou quitter l’échange.", lecture:"Vous baisserez d’un ton, ou vous casserez le chant." },
+    { id:"kuha-battre-traversee", name:"Battre la traversée", famille:"Tenue", axe:"Physique", type:"Peuple", cout:1, posture:"Poser un chant de Gûtur pour accorder plusieurs corps dans le même effort — tirer, porter, ramer, marcher, tenir — afin qu’ils se reprennent les uns les autres au lieu de se gêner ou de se disloquer.", detailLabel:"Conséquence obligatoire", detail:"Tant que ce chant tient, une pression qui voudrait disperser, affoler ou faire céder ceux qu’il porte doit d’abord rompre la cohésion posée par le chant : isoler quelqu’un, casser la cadence, séparer le groupe, couvrir le chant ou imposer une rupture brutale.", lecture:"Vous nous casserez ensemble, pas un par un." },
+    { id:"kuha-prendre-bord", name:"Prendre le bord", famille:"Détournement", axe:"Physique", type:"Peuple", cout:1, posture:"Quitter le passage le plus évident pour passer par un appui bas, latéral, souple ou mauvais pour les autres, mais encore praticable pour toi.", detailLabel:"Altération", detail:"Retour droit coûteux — Reprendre une ligne franche et directe demande un effort conscient.", lecture:"Je passe par ce qui tient encore." }
+  ]
+};
+
+const PERMANENT_RACIALS = {
+  Sakkash: [
+    {
+      id:"sakkash-sable-miroir", name:"Sable-Miroir", axe:"Mental", cout:0, type:"Hors deck", activation:"Passive",
+      lecture:"Un détail juste assez faux pour faire dévier le regard.",
+      posture:"Le Sable-Miroir permet de masquer un très petit objet, brouiller un détail proche, effacer un reflet ou créer un faux appui visuel mineur.",
+      detailLabel:"Cadre",
+      detail:"N’ouvre pas une séquence. Ne répond pas à une pression. Ne remplace jamais une carte. Ne tient pas sous examen actif."
+    }
+  ],
+  Ohbar: [
+    {
+      id:"ohbar-scel-support", name:"Scel de support", axe:"Mental", cout:1, type:"Hors deck", activation:"Active",
+      lecture:"Ce support ne sera pas traité comme décor.",
+      posture:"Quand un Ohbar joue une compétence de Tenue non sociale pour répondre à une pression extérieure encore active, il peut apposer un sceau sur un support visible, stable et déjà impliqué dans la scène. Il n'est pas nécessaire d’identifier précisément l’auteur de la pression.",
+      detailLabel:"Cadre / Effet / Contrepartie",
+      detail:"Cadre — Quand un Ohbar joue une compétence de Tenue non sociale pour répondre à une pression extérieure encore active, il peut apposer un sceau sur un support visible, stable et déjà impliqué dans la scène.\nEffet — Jusqu’à la première pression qui conteste directement cette ligne, ce support ne peut pas être traité comme simple décor. La pression doit le franchir, le déplacer, le briser ou le profaner explicitement.\nContrepartie — Tant que le sceau tient, l’Ohbar ne peut ni quitter volontairement ce support, ni répondre par Détournement."
+    }
+  ],
+  Bordoth: [
+    {
+      id:"bordoth-consecration", name:"Consécration", axe:"Physique", cout:1, type:"Hors deck", activation:"Active",
+      lecture:"Je saigne pour tenir cette ligne.",
+      posture:"Quand un Bordoth joue une compétence qu’il peut consacrer, il peut payer 1 Physique pour la nourrir de son sang.",
+      detailLabel:"Cadre / Effet / Contrepartie",
+      detail:"Cadre — Quand un Bordoth joue une compétence qu’il peut consacrer, il peut payer 1 Physique pour la nourrir de son sang.\nEffet — La première fois, dans la séquence, qu’une pression met directement cette ligne à l’épreuve, il peut y répondre sans jouer une nouvelle compétence.\nContrepartie — Jusqu’à la fin de la séquence, il ne peut pas quitter cette ligne par Détournement.\nPeuvent être consacrées — Toutes les compétences de Tenue, sauf les sociales ; toutes les compétences de peuple bordoth."
+    }
+  ],
+  Grinosh: [
+    {
+      id:"grinosh-corps-bat", name:"Corps de bât", axe:"Physique", cout:0, type:"Hors deck", activation:"Passive",
+      lecture:"Certains ouvrages restent triviaux.",
+      posture:"Pour un Grinosh, les manœuvres physiques d’ouvrage — charger, décharger, ressangler, monter ou plier un camp simple, faire passer une bête ou dégager un passage court — restent triviales tant qu’elles ne sont ni disputées, ni empêchées, ni déjà sous pression.",
+      detailLabel:"Cadre",
+      detail:"N’ouvre pas de séquence. Ne répond pas à une pression. Ne remplace jamais une compétence."
+    }
+  ],
+  Nevask: [
+    {
+      id:"nevask-lecture-intrusive", name:"Lecture intrusive", axe:"Mental", cout:1, type:"Hors deck", activation:"Active",
+      lecture:"Je lis avant que ça se défasse.",
+      posture:"Quand un fragment de conscience, de mémoire ou de sensation tient encore assez pour être approché immédiatement.",
+      detailLabel:"Cadre / Effet / Contrepartie",
+      detail:"Cadre — Quand un fragment de conscience, de mémoire ou de sensation tient encore assez pour être approché immédiatement.\nEffet — T’exposer volontairement à ce fragment avant qu’il ne se défasse, et en tirer ce qu’il peut encore livrer sur l’instant.\nContrepartie — Pensée parasitée : maintenir ensuite un fil mental continu sans retour d’images, de voix ou de sensations étrangères demande davantage d’effort."
+    },
+    {
+      id:"nevask-consultation-fragmentaire", name:"Consultation fragmentaire", axe:"Mental", cout:2, type:"Hors deck", activation:"Active",
+      lecture:"Je consulte, je n’arrache pas.",
+      posture:"Quand un support préparé, conservé ou gardé peut encore être consulté sans prétendre donner plus qu’il ne contient.",
+      detailLabel:"Cadre / Effet / Contrepartie",
+      detail:"Cadre — Quand un support préparé, conservé ou gardé peut encore être consulté sans prétendre donner plus qu’il ne contient.\nEffet — T’installer face à ce support et accepter une lecture lente, partielle et destructrice de ce qui reste, sans chercher à en arracher une réponse entière.\nContrepartie — Si quelqu’un traite dans la séquence ce fragment comme une réponse complète, tu dois rappeler publiquement ce qui manque, ce qui se brouille ou ce qui ne peut pas être affirmé."
+    }
+  ],
+  "Eldéens": [
+    {
+      id:"eldeens-prendre-mue", name:"Prendre la mue", axe:"Physique", cout:1, type:"Hors deck", activation:"Active",
+      lecture:"Je prends une mue autorisée, et on doit désormais compter avec elle.",
+      posture:"Une fois par séquence, avant de jouer une compétence, quand une métamorphose insectoïde autorisée peut faire entrer ton corps dans une forme plus correcte pour cette ligne. Les limites exactes de cette mue sont négociées avec le Meneur, dans le cadre d’une transformation mineure ou intermédiaire, cohérente avec l’Harmonie eldéenne. Elle n’ouvre ni forme druidique complète, ni changement total de silhouette.",
+      detailLabel:"Cadre / Effet / Contrepartie",
+      detail:"Cadre — Une fois par séquence, avant de jouer une compétence, quand une métamorphose insectoïde autorisée peut faire entrer ton corps dans une forme plus correcte pour cette ligne.\nEffet — Déclarer la mue que tu laisses venir. La compétence jouée doit clairement passer par elle. Si la séquence continue contre toi, elle doit soit éprouver explicitement cette mue, soit prendre pour centre ce qu’elle ne couvre pas.\nContrepartie — Pour le reste de la séquence, tu ne peux ni laisser venir une autre mue, ni répondre comme si ton corps était déjà revenu à son état ordinaire."
+    }
+  ],
+  Lagos: {
+    Aeropacte: [
+      {
+        id:"lagos-planneur-poche", name:"Planneur de poche", axe:"Physique", cout:0, type:"Hors deck", activation:"Active",
+        lecture:"Je joue ma prochaine compétence depuis un autre étage, mais je ne me pose pas tout de suite.",
+        posture:"À condition d’avoir un rebord, une galerie, une rampe, une corde, une charge suspendue, un courant, une hauteur ou tout autre point de décroche crédible dans la scène.",
+        detailLabel:"Cadre / Effet / Contrepartie",
+        detail:"Cadre — À condition d’avoir un rebord, une galerie, une rampe, une corde, une charge suspendue, un courant, une hauteur ou tout autre point de décroche crédible dans la scène.\nEffet — Une fois par séquence, juste avant de jouer une compétence, tu peux ouvrir un planage court et la jouer comme une entrée, une traversée ou un décroché depuis un autre niveau de la scène, même si tu n’y étais pas déjà placé.\nContrepartie — Après cela, jusqu’à la fin de la séquence, ta prochaine réponse ne peut pas être une Tenue."
+      }
+    ],
+    Contrebas: [
+      {
+        id:"lagos-troisieme-main", name:"Troisième main", axe:"Physique", cout:0, type:"Hors deck", activation:"Active",
+        lecture:"Je donne la main qui manque sans brûler mon appui.",
+        posture:"Quand une pression physique ou sociale exige déjà une réponse, et qu’une aide concrète, basse et immédiate peut vraiment compter : porter, retenir, soutenir, ouvrir, maintenir, dégager, passer, couvrir, tenir ou seconder.",
+        detailLabel:"Cadre / Effet / Contrepartie",
+        detail:"Cadre — Quand une pression physique ou sociale exige déjà une réponse, et qu’une aide concrète, basse et immédiate peut vraiment compter.\nEffet — Une fois par séquence, tu peux prêter main forte en jouant une de tes compétences d’emplacement. Si tu le fais, cette compétence n’est pas consommée.\nContrepartie — Tu deviens immédiatement concerné toi aussi par la pression."
+      }
+    ],
+    Eminent: [
+      {
+        id:"lagos-mascarade-rang", name:"Mascarade de rang", axe:"Social", cout:0, type:"Hors deck", activation:"Active",
+        lecture:"On doit d’abord casser les formes.",
+        posture:"Quand tu ouvres ou réponds avec une compétence sociale ou mentale, dans une scène où les formes comptent encore : préséance, étiquette, regard public, cérémonie, maintien visible ou rang reconnu. Elle n’a pas prise si l’échange est déjà brut, intime, chaotique ou hors de tout cadre où la façade peut encore compter.",
+        detailLabel:"Cadre / Effet / Contrepartie",
+        detail:"Cadre — Quand tu ouvres ou réponds avec une compétence sociale ou mentale, dans une scène où les formes comptent encore.\nEffet — Une fois par scène, tu peux imposer la mascarade de rang. Si la séquence continue contre toi, la prochaine pression soit passe par un autre axe, soit brise explicitement la mascarade.\nContrepartie — Si la mascarade est brisée, tu ne peux plus t’en réclamer dans cette scène."
+      }
+    ],
+    Tenancier: [
+      {
+        id:"lagos-veille-lampes", name:"Veille des Lampes", axe:"Mental", cout:0, type:"Hors deck", activation:"Active",
+        lecture:"Je veille sur ce qui vient.",
+        posture:"Quand tu vas piocher à la suite d’une pression sociale ou mentale.",
+        detailLabel:"Cadre / Effet",
+        detail:"Cadre — Quand tu vas piocher à la suite d’une pression sociale ou mentale.\nEffet — Une fois par scène, avant cette pioche, regarde la carte du dessus du deck. Tu peux soit la laisser au-dessus, soit la défausser."
+      }
+    ]
+  },
+  Shur: [
+    {
+      id:"shur-lire-goulet", name:"Lire le goulet", axe:"Mental", cout:1, type:"Hors deck", activation:"Active",
+      lecture:"Je vois le goulet avant le reste.",
+      posture:"Quand une situation se brouille, se sature ou fait apparaître trop d’éléments à la fois.",
+      detailLabel:"Cadre / Effet / Contrepartie",
+      detail:"Cadre — Quand une situation se brouille, se sature ou fait apparaître trop d’éléments à la fois.\nEffet — Demander : « Ici, quel point concret, s'il cède, se bloque, se déplace ou se maintient, change la lecture du reste ? » Le meneur doit désigner un élément localisable et fonctionnel — accès, relais, cadence, registre, poste, stock, autorisation, appui matériel, personne-fonction, point de contrôle — ou dire clairement qu'aucun point local ne suffit. Si le Shur joue ensuite une compétence dans cette séquence, elle doit soit prendre ce point pour centre, soit montrer explicitement pourquoi il renonce à cette lecture.\nContrepartie — Analyse froide : tant qu'il suit cette lecture, le Shur peine à accorder le même poids à ce qui n'entre pas dans ce cadre fonctionnel."
+    }
+  ],
+  Kuhas: [
+    {
+      id:"kuha-reprise-commune", name:"Reprise commune", axe:"Physique", cout:1, type:"Hors deck", activation:"Active",
+      lecture:"Je reprends la même ligne avec toi.",
+      posture:"Une fois par scène, quand un autre joueur ouvre une séquence avec une compétence physique, le Kuha peut entrer dans la même reprise.",
+      detailLabel:"Cadre / Procédure / Effet / Disponibilité",
+      detail:"Cadre — Une fois par scène, quand un autre joueur ouvre une séquence avec une compétence physique, le Kuha peut entrer dans la même reprise.\nProcédure — Le Kuha pioche 2 cartes. S’il a alors en main ou en emplacement une compétence physique capable de reprendre la même ligne concrète, il peut l’engager pour cette reprise.\nEffet — Le Kuha n’a pas besoin d’apporter un angle distinct. Il peut reprendre la même ligne que l’autre joueur. Jusqu’à la première pression contre cette ligne, le monde doit d’abord casser la reprise commune : séparer, isoler, désaccorder ou rompre ce qui est désormais tenu à plusieurs.\nDisponibilité — La compétence engagée suit sa sortie normale de disponibilité : depuis la main, elle va en défausse ; depuis un emplacement, elle consomme cet emplacement."
+    }
+  ]
+};
+
+function shuffleArray(arr){
+  const copy=[...arr];
+  for(let i=copy.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [copy[i],copy[j]]=[copy[j],copy[i]]; }
+  return copy;
+}
+function clone(obj){ return JSON.parse(JSON.stringify(obj)); }
+function clampUsure(v,m){ return Math.max(0, Math.min(m, v)); }
+function makeInstance(skill, origin="deck"){ return {...skill, instanceId:`${skill.id}-${origin}-${Math.random().toString(36).slice(2,8)}`, origin}; }
+function skillPoolForRace(raceName){ const race=RACES[raceName]; return [...BASE_SKILLS, ...(PEOPLE_SKILLS[race.basePeuple] || [])]; }
+function visibleDeck(deck, removedIds){ const removed=new Set(removedIds); return deck.filter(card => !removed.has(card.instanceId)); }
+function buildDeckCards(raceName, selectedSlots){ const pool=skillPoolForRace(raceName); const slotSet=new Set(selectedSlots); return pool.map(skill => makeInstance(skill, slotSet.has(skill.id) ? "replacement" : "deck")); }
+function getPermanentRacials(raceName){ const race=RACES[raceName]; if(race.basePeuple==="Lagos") return PERMANENT_RACIALS.Lagos[race.caste] || []; return PERMANENT_RACIALS[race.basePeuple] || []; }
+function canInitiate(character, axis){ return character.usure[AXIS_KEY[axis]] < INITIATION_LIMIT; }
+
+function canUseVeilleDesLampes(){
+  return state.peuple === "Lagos - Tenancier" && state.permanentRacialEnabled === "lagos-veille-lampes";
+}
+
+function canDrawNow(){
+  return state.hand.length === 0 && !state.previewTopCard;
+}
+
+function resolveDrawAfterPreview(s, keepTopCard = false){
+  let pile = [...s.drawPile];
+  const hand = [];
+
+  if(keepTopCard && s.previewTopCard){
+    const topId = s.previewTopCard.instanceId;
+    const keptCard = pile.find(card => card.instanceId === topId) || s.previewTopCard;
+    pile = pile.filter(card => card.instanceId !== topId);
+    hand.push(keptCard);
+  }
+
+  pile = shuffleArray(pile);
+
+  const drawsRemaining = Math.max(0, s.pendingDrawCount - hand.length);
+  for(let i=0;i<drawsRemaining;i++){
+    if(!pile.length) break;
+    hand.push(pile.shift());
+  }
+
+  s.drawPile = pile;
+  s.hand = hand;
+  addHistory(`Pioche de pression : ${hand.length} carte${hand.length > 1 ? "s" : ""}.`);
+  s.previewTopCard = null;
+  s.pendingDrawCount = 0;
+}
+
+function keepPreviewTopCard(){
+  setState(s => {
+    if(!s.previewTopCard) return;
+    addHistory(`Veille des Lampes : ${s.previewTopCard.name} est laissée au-dessus du deck.`);
+    resolveDrawAfterPreview(s, true);
+  });
+}
+
+function discardPreviewTopCard(){
+  setState(s => {
+    if(!s.previewTopCard) return;
+    const topId = s.previewTopCard.instanceId;
+    s.drawPile = s.drawPile.filter(card => card.instanceId !== topId);
+    s.discardPile = [...s.discardPile, s.previewTopCard];
+    addHistory(`Veille des Lampes : ${s.previewTopCard.name} est mise en défausse.`);
+    resolveDrawAfterPreview(s, false);
+  });
+}
+
+function buildInitialState(){
+  return {
+    nom:"",
+    peuple:"Lagos - Aéropacte",
+    domaine:"Physique",
+    selectedSlots:[],
+    emplacements:[],
+    deck:[],
+    drawPile:[],
+    hand:[],
+    discardPile:[],
+    removedCardIds:[],
+    consumedSlots:[],
+    usure:{physique:0, mentale:0, sociale:0},
+    notes:"",
+    permanentRacialEnabled:false,
+    deckLocked:false,
+    peopleLocked:false,
+    previewTopCard:null,
+    pendingDrawCount:0,
+    history:[]
+  };
+}
+
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function loadState(){ try{ const raw=localStorage.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) : buildInitialState(); }catch(e){ return buildInitialState(); } }
+function addHistory(text){ state.history.unshift(text); state.history = state.history.slice(0,50); }
+function setState(mutator){ mutator(state); saveState(); renderAll(); }
+
+function escapeHtml(str){ return String(str).replace(/[&<>"']/g, s => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[s])); }
+function nl(str){ return escapeHtml(str).replace(/\n/g,"<br>"); }
+
+function decodeHtmlEntities(str){
+  const textarea = document.createElement("textarea");
+  textarea.innerHTML = str;
+  return textarea.value;
+}
+
+function badge(text, cls=""){ return `<span class="badge ${cls}">${escapeHtml(text)}</span>`; }
+
+function bindHoverPreviews(){
+  const preview = document.getElementById("hoverPreview");
+  if(!preview) return;
+  const nodes = document.querySelectorAll("[data-preview-skill]");
+  const renderAt = (event, node) => {
+    try{
+      const raw = decodeHtmlEntities(node.getAttribute("data-preview-skill"));
+      const skill = JSON.parse(raw);
+      preview.innerHTML = skillCardHTML(skill);
+      preview.classList.add("visible");
+      const pad = 16;
+      const rect = preview.getBoundingClientRect();
+      let left = event.clientX + 18;
+      let top = event.clientY + 18;
+      if(left + rect.width > window.innerWidth - pad) left = Math.max(pad, event.clientX - rect.width - 18);
+      if(top + rect.height > window.innerHeight - pad) top = Math.max(pad, window.innerHeight - rect.height - pad);
+      preview.style.left = `${left}px`;
+      preview.style.top = `${top}px`;
+    }catch(e){}
+  };
+  nodes.forEach(node => {
+    node.addEventListener("mouseenter", (e) => renderAt(e, node));
+    node.addEventListener("mousemove", (e) => renderAt(e, node));
+    node.addEventListener("mouseleave", () => {
+      preview.classList.remove("visible");
+      preview.innerHTML = "";
+    });
+  });
+}
+
+function skillCardHTML(skill, extra="", selectable=false, selected=false){
+  return `
+    <div class="skill-card ${selectable ? "selectable" : ""} ${selected ? "selected" : ""}">
+      <div class="skill-head">
+        <div class="skill-name">${escapeHtml(skill.name)}</div>
+        <div class="row">
+          ${badge(skill.axe, "secondary")}
+          ${badge(skill.famille || skill.type || "")}
+        </div>
+      </div>
+      <div class="pillrow">
+        ${badge(`coût ${skill.cout}`)}
+        ${skill.type ? badge(skill.type, "status") : ""}
+      </div>
+      <div class="detail">
+        <div><div class="detail-title">Posture</div><div class="skill-text note">${nl(skill.posture)}</div></div>
+        <div><div class="detail-title">${escapeHtml(skill.detailLabel || "Détail")}</div><div class="skill-text note">${nl(skill.detail || "—")}</div></div>
+        <div><div class="detail-title">Lecture rapide</div><div class="skill-text"><strong>${escapeHtml(skill.lecture)}</strong></div></div>
+      </div>
+      ${extra}
+    </div>
+  `;
+}
+
+let state = loadState();
+
+function renderGauge(label, value, max){
+  const axisKey = AXIS_KEY[label];
+  return `
+    <div class="gauge">
+      <div class="gauge-top">
+        <strong>${label}</strong>
+        ${value >= INITIATION_LIMIT ? '<span class="badge blocked">Bloquée</span>' : ''}
+      </div>
+      <div class="boxes">
+        ${Array.from({length:max}).map((_,i)=>`<button class="box ${i<value?'filled':''} ${i+1===INITIATION_LIMIT?'limit':''}" onclick="setGauge('${axisKey}', ${i+1})"></button>`).join("")}
+      </div>
+      <div class="mini-actions">
+        <button onclick="adjustGauge('${axisKey}', -1)">-1</button>
+        <button onclick="adjustGauge('${axisKey}', 1)">+1</button>
+        <button onclick="setGauge('${axisKey}', 0)">0</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderSlot(index){
+  const skill = state.emplacements[index];
+  if(!skill){
+    return `<div class="card slot"><div class="slot-title">Emplacement vide</div><div class="separator"></div><div class="note">Aucun emplacement sélectionné.</div></div>`;
+  }
+  const consumed = state.consumedSlots.includes(skill.id);
+  return `
+    <div class="card slot ${consumed ? "consumed" : ""}">
+      <div class="slot-title">${escapeHtml(skill.name)}</div>
+      <div class="separator"></div>
+      <div class="pillrow">
+        ${badge(skill.axe, "secondary")}
+        ${badge(skill.famille)}
+        ${badge(consumed ? "Consommé" : "Disponible", "status")}
+        ${badge(`coût ${skill.cout}`)}
+      </div>
+      <div class="detail">
+        <div><div class="detail-title">Posture</div><div class="skill-text note">${nl(skill.posture)}</div></div>
+        <div><div class="detail-title">${escapeHtml(skill.detailLabel)}</div><div class="skill-text note">${nl(skill.detail)}</div></div>
+        <div><div class="detail-title">Lecture rapide</div><div class="skill-text"><strong>${escapeHtml(skill.lecture)}</strong></div></div>
+      </div>
+      <div class="slot-actions">
+        <button ${canInitiate(state, skill.axe) ? "" : "disabled"} onclick="initiateFromSlot('${skill.id}')">Initier</button>
+        ${consumed ? `<button class="ghost" onclick="restoreSlot('${skill.id}')">Restaurer</button>` : `<button class="ghost" onclick="consumeSlot('${skill.id}')">Consommer</button>`}
+      </div>
+    </div>
+  `;
+}
+
+function renderFiche(){
+  const racials = getPermanentRacials(state.peuple);
+  const portrait = PORTRAITS[state.peuple] || "";
+
+  document.getElementById("fiche").innerHTML = `
+    <div class="card">
+      <div class="grid grid-identity">
+        <div class="stack">
+          <div><label>Nom</label><input id="nomInput" value="${escapeHtml(state.nom)}" /></div>
+          <div>
+            <label>Peuple</label>
+            <div class="row" style="flex-wrap:nowrap;align-items:stretch">
+              <select id="peupleSelect" ${state.peopleLocked ? "disabled" : ""} style="flex:0 1 320px;min-width:0">${Object.keys(RACES).map(r=>`<option ${r===state.peuple?'selected':''}>${escapeHtml(r)}</option>`).join("")}</select>
+              <button type="button" id="peopleLockBtn" class="${state.peopleLocked ? "" : "primary"}" style="flex:0 0 auto;white-space:nowrap">${state.peopleLocked ? "Déverrouiller" : "Verrouiller"}</button>
+            </div>
+          </div>
+          <div><label>Domaine de prédilection</label><select id="domaineSelect">${DOMAINES.map(d=>`<option ${d===state.domaine?'selected':''}>${d}</option>`).join("")}</select></div>
+        </div>
+        <div class="portrait-wrap">${portrait ? `<img src="${portrait}" alt="${escapeHtml(state.peuple)}" />` : ""}</div>
+      </div>
+    </div>
+
+    <div class="grid grid-top" style="margin-top:16px">
+      <div class="card compact">
+        <h3>Jauges</h3>
+        <div class="stack" style="margin-top:10px">
+          ${renderGauge("Physique", state.usure.physique, RACES[state.peuple].physique)}
+          ${renderGauge("Mentale", state.usure.mentale, RACES[state.peuple].mentale)}
+          ${renderGauge("Sociale", state.usure.sociale, RACES[state.peuple].sociale)}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-between">
+          <div>
+            <h3>Compétence hors deck</h3>
+            <div class="note">Capacité raciale permanente, séparée du deck et des emplacements.</div>
+          </div>
+        </div>
+        <div class="stack" style="margin-top:12px">
+          ${racials.map(racial => skillCardHTML(racial, racial.activation==="Active"
+            ? `<div class="row" style="margin-top:12px"><button class="primary" onclick="togglePermanentRacial('${racial.id}')">${state.permanentRacialEnabled===racial.id ? "Marquer fin" : "Utiliser"}</button>${badge(state.permanentRacialEnabled===racial.id ? "Actif" : "Inactif", "status")}</div>`
+            : `<div class="row" style="margin-top:12px">${badge("Passive","status")}</div>`
+          )).join("")}
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-main" style="margin-top:16px">${[0,1,2].map(i=>renderSlot(i)).join("")}</div>
+
+    <div style="margin-top:16px">
+      <div class="card">
+        <h3>Main</h3>
+        <div class="note">Cartes actuellement tenues, visibles directement sur la table.</div>
+        <div class="hand-grid" style="margin-top:12px">
+          ${state.hand.length ? state.hand.map(card => skillCardHTML(card, `<div class="row" style="margin-top:12px"><button class="primary" onclick="playFromHand('${card.instanceId}')">Jouer</button></div>`)).join("") : `<div class="note">Main vide.</div>`}
+        </div>
+      </div>
+
+      <div class="bottom-grid" style="margin-top:16px">
+        <div class="card">
+          <h3>Défausse</h3>
+          <div class="note">Cartes jouées depuis la main avant repos court.</div>
+          <div class="discard-grid" style="margin-top:12px">
+            ${state.discardPile.length ? state.discardPile.map(card => skillCardHTML(card)).join("") : `<div class="note">Défausse vide.</div>`}
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Deck vivant</h3>
+          <div class="note">Pioche, défausse, remélange du deck hors défausse et repos court.</div>
+          <div class="deck-stats" style="margin-top:12px">
+            <div class="stat"><div class="stat-num">${state.drawPile.length}</div><div class="note">Deck</div></div>
+            <div class="stat"><div class="stat-num">${state.hand.length}</div><div class="note">Main</div></div>
+            <div class="stat"><div class="stat-num">${state.discardPile.length}</div><div class="note">Défausse</div></div>
+          </div>
+          ${state.previewTopCard ? `
+            <div class="card compact" style="margin-top:14px">
+              <div class="detail-title">Veille des Lampes</div>
+              <div class="note" style="margin-top:6px">Carte du dessus révélée avant la pioche.</div>
+              <div style="margin-top:12px">
+                ${skillCardHTML(state.previewTopCard)}
+              </div>
+              <div class="row" style="margin-top:12px">
+                <button class="primary" onclick="keepPreviewTopCard()">Laisser au-dessus</button>
+                <button onclick="discardPreviewTopCard()">Mettre en défausse</button>
+              </div>
+            </div>
+          ` : ``}
+          <div class="controls-line" style="margin-top:14px">
+            <button onclick="drawCards(2)">Piocher 2</button>
+            <button onclick="drawCards(3)">Piocher 3</button>
+            <button onclick="rebuildDrawPileFromVisibleDeck()">Remélanger deck</button>
+            <button class="primary" onclick="shortRest()">Repos court</button>
+          </div>
+          ${!canDrawNow() ? `<div class="note" style="margin-top:8px">Une main est déjà en cours : joue une carte avant de pouvoir piocher de nouveau.</div>` : ``}
+          <div class="history" style="margin-top:14px">
+            ${state.history.length ? state.history.map(h => `<div>• ${escapeHtml(h)}</div>`).join("") : `<div class="note">Historique vide.</div>`}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const nomInput = document.getElementById("nomInput");
+  nomInput.addEventListener("change", e => setState(s => { s.nom = e.target.value; }));
+  nomInput.addEventListener("blur", e => setState(s => { s.nom = e.target.value; }));
+
+  document.getElementById("peupleSelect").addEventListener("change", e => setState(s => {
+    if(s.peopleLocked) return;
+    s.peuple = e.target.value;
+    s.selectedSlots = [];
+    s.emplacements = [];
+    s.deck = [];
+    s.drawPile = [];
+    s.hand = [];
+    s.discardPile = [];
+    s.removedCardIds = [];
+    s.consumedSlots = [];
+    s.permanentRacialEnabled = false;
+    s.deckLocked = false;
+    s.previewTopCard = null;
+    s.pendingDrawCount = 0;
+    s.history = [];
+  }));
+  document.getElementById("peopleLockBtn").addEventListener("click", () => setState(s => {
+    s.peopleLocked = !s.peopleLocked;
+    addHistory(s.peopleLocked ? `Peuple verrouillé : ${s.peuple}.` : `Peuple déverrouillé.`);
+  }));
+  document.getElementById("domaineSelect").addEventListener("change", e => setState(s => { s.domaine = e.target.value; }));
+}
+
+function renderDeck(){
+  const pool = skillPoolForRace(state.peuple);
+  const visible = visibleDeck(state.deck, state.removedCardIds);
+  const grouped = {
+    Base: pool.filter(s => s.type === "Base"),
+    Peuple: pool.filter(s => s.type === "Peuple")
+  };
+
+  document.getElementById("deck").innerHTML = `
+    <div class="grid grid-deck">
+      <div class="card">
+        <div class="row-between">
+          <div>
+            <h3>Choisir 3 emplacements</h3>
+            <div class="note">Ces cartes définissent les accès directs du personnage hors pioche.</div>
+          </div>
+          <button class="primary" ${state.selectedSlots.length !== 3 || state.deckLocked ? "disabled" : ""} onclick="buildDeck()">Valider</button>
+        </div>
+        <div class="stack" style="margin-top:14px">
+          ${Object.entries(grouped).map(([label,list]) => `
+            <div class="stack">
+              <div class="row-between"><strong>${label}</strong>${badge(String(list.length))}</div>
+              <div class="choice-grid">
+                ${list.map(skill => `
+                  <button class="skill-card selectable ${state.selectedSlots.includes(skill.id) ? "selected" : ""}" ${state.deckLocked ? "disabled" : ""} data-preview-skill='${JSON.stringify(skill).replace(/'/g,"&#39;")}' onclick="toggleSlotSelection('${skill.id}')">
+                    <div class="skill-head">
+                      <div class="skill-name">${escapeHtml(skill.name)}</div>
+                      ${state.selectedSlots.includes(skill.id) ? badge("Sélectionné", "status") : ""}
+                    </div>
+                    <div class="pillrow">
+                      ${badge(skill.axe, "secondary")}
+                      ${badge(skill.famille)}
+                      ${badge(`coût ${skill.cout}`)}
+                    </div>
+                    <div class="note">${escapeHtml(skill.lecture)}</div>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="card">
+          <div class="row-between">
+            <div>
+              <h3>Retirer des cartes</h3>
+              <div class="note">Le deck final ne peut pas descendre sous 12 cartes.</div>
+            </div>
+            ${state.deckLocked
+              ? `<button onclick="unlockDeck()">Déverrouiller</button>`
+              : `<button class="primary" ${state.selectedSlots.length !== 3 || visible.length !== FINAL_DECK_SIZE ? "disabled" : ""} onclick="lockDeck()">Verrouiller</button>`}
+          </div>
+          ${!state.deck.length ? `<div class="note" style="margin-top:14px">Construis d’abord le deck brut.</div>` : `
+            <div class="stack" style="margin-top:14px">
+              <div class="card compact">
+                <div class="note">Deck brut : ${state.deck.length}</div>
+                <div class="note">Cartes retirées : ${state.removedCardIds.length}</div>
+                <div class="note">Deck final : ${visible.length} / ${FINAL_DECK_SIZE}</div>
+                <div class="note">Statut : ${state.deckLocked ? "verrouillé" : "modifiable"}</div>
+              </div>
+              <div class="scroll">
+                <div class="stack">
+                  ${state.deck.map(card => {
+                    const removed = state.removedCardIds.includes(card.instanceId);
+                    const disableRemoval = !removed && visible.length <= FINAL_DECK_SIZE;
+                    return `
+                      <button class="skill-card remove-item ${removed ? "removed" : ""}" ${state.deckLocked || disableRemoval ? "disabled" : ""} onclick="toggleRemoveCard('${card.instanceId}')">
+                        <div class="skill-head">
+                          <div>
+                            <div class="skill-name">${escapeHtml(card.name)}</div>
+                            <div class="note">${escapeHtml(card.axe)} · ${escapeHtml(card.famille)} · coût ${card.cout}</div>
+                          </div>
+                          ${badge(removed ? "Retirée" : "Gardée", "status")}
+                        </div>
+                      </button>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+            </div>
+          `}
+        </div>
+
+        <div class="card">
+          <h3>Deck final</h3>
+          <div class="note">Vue du paquet après coupe.</div>
+          <div class="deckfinal-grid" style="margin-top:14px">
+            ${visible.length ? visible.map(card => skillCardHTML(card)).join("") : `<div class="note">Aucun deck final disponible.</div>`}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderNotes(){
+  document.getElementById("notes").innerHTML = `
+    <div class="card">
+      <h3>Notes de personnage / scène</h3>
+      <div class="note">Zone libre pour suivi de table et rappels fictionnels.</div>
+      <textarea id="notesArea" style="margin-top:12px">${escapeHtml(state.notes)}</textarea>
+    </div>
+  `;
+  const notesArea = document.getElementById("notesArea");
+  notesArea.addEventListener("change", e => setState(s => { s.notes = e.target.value; }));
+  notesArea.addEventListener("blur", e => setState(s => { s.notes = e.target.value; }));
+}
+
+function bindTabs(){
+  document.querySelectorAll(".tab").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(btn.dataset.tab).classList.add("active");
+    };
+  });
+}
+
+function renderAll(){ renderFiche(); renderDeck(); renderNotes(); bindTabs(); bindHoverPreviews(); }
+
+function toggleSlotSelection(skillId){
+  setState(s => {
+    if(s.selectedSlots.includes(skillId)) s.selectedSlots = s.selectedSlots.filter(id => id !== skillId);
+    else if(s.selectedSlots.length >= 3) s.selectedSlots = [...s.selectedSlots.slice(1), skillId];
+    else s.selectedSlots.push(skillId);
+  });
+}
+function buildDeck(){
+  setState(s => {
+    if(s.selectedSlots.length !== 3) return;
+    const unique = [...new Set(s.selectedSlots)].slice(0,3);
+    const pool = skillPoolForRace(s.peuple);
+    const byId = Object.fromEntries(pool.map(x => [x.id, x]));
+    s.emplacements = unique.map(id => byId[id]).filter(Boolean);
+    s.removedCardIds = [];
+    s.deck = buildDeckCards(s.peuple, unique);
+    s.drawPile = shuffleArray(visibleDeck(s.deck, s.removedCardIds));
+    s.hand = [];
+    s.discardPile = [];
+    s.consumedSlots = [];
+    s.deckLocked = false;
+    s.previewTopCard = null;
+    s.pendingDrawCount = 0;
+    s.history = [`Deck brut construit : ${s.deck.length} cartes. ${unique.length} compétence(s) affectée(s) aux emplacements ; leur exemplaire en deck est remplacé.`];
+  });
+}
+function toggleRemoveCard(instanceId){
+  setState(s => {
+    if(s.deckLocked) return;
+    const already = s.removedCardIds.includes(instanceId);
+    if(already) s.removedCardIds = s.removedCardIds.filter(id => id !== instanceId);
+    else {
+      const nextCount = visibleDeck(s.deck, [...s.removedCardIds, instanceId]).length;
+      if(nextCount < FINAL_DECK_SIZE) return;
+      s.removedCardIds.push(instanceId);
+    }
+    s.drawPile = shuffleArray(visibleDeck(s.deck, s.removedCardIds));
+    s.hand = [];
+    s.discardPile = [];
+    s.previewTopCard = null;
+    s.pendingDrawCount = 0;
+    addHistory(already ? "Carte réintégrée au deck final." : "Carte retirée du deck final.");
+  });
+}
+function lockDeck(){
+  setState(s => {
+    const visible = visibleDeck(s.deck, s.removedCardIds);
+    if(s.selectedSlots.length !== 3 || visible.length !== FINAL_DECK_SIZE) return;
+    s.deckLocked = true;
+    s.drawPile = shuffleArray(visible);
+    s.hand = [];
+    s.discardPile = [];
+    s.previewTopCard = null;
+    s.pendingDrawCount = 0;
+    addHistory("Deck verrouillé.");
+  });
+}
+function unlockDeck(){ setState(s => { s.deckLocked = false; s.previewTopCard = null; s.pendingDrawCount = 0; addHistory("Deck déverrouillé."); }); }
+function setGauge(axisKey, value){
+  setState(s => {
+    const max = RACES[s.peuple][axisKey];
+    s.usure[axisKey] = clampUsure(value, max);
+    addHistory(`Usure ${axisKey} réglée à ${s.usure[axisKey]}.`);
+  });
+}
+function adjustGauge(axisKey, delta){
+  setState(s => {
+    const max = RACES[s.peuple][axisKey];
+    s.usure[axisKey] = delta === -999 ? 0 : clampUsure(s.usure[axisKey] + delta, max);
+    addHistory(`Usure ${axisKey} ${delta === -999 ? "remise à zéro" : (delta > 0 ? "+" + delta : delta)}.`);
+  });
+}
+function togglePermanentRacial(racialId){
+  setState(s => {
+    const racial = getPermanentRacials(s.peuple).find(r => r.id === racialId);
+    const active = s.permanentRacialEnabled === racialId;
+    if(!active && racial.activation === "Active" && racial.cout > 0){
+      const key = AXIS_KEY[racial.axe];
+      s.usure[key] = clampUsure(s.usure[key] + racial.cout, RACES[s.peuple][key]);
+    }
+    s.permanentRacialEnabled = active ? false : racialId;
+    addHistory(`${active ? "Désactive" : "Active"} ${racial.name}.`);
+  });
+}
+function initiateFromSlot(skillId){
+  setState(s => {
+    const skill = s.emplacements.find(x => x.id === skillId);
+    if(!skill || !canInitiate(s, skill.axe)) return;
+    const key = AXIS_KEY[skill.axe];
+    s.usure[key] = clampUsure(s.usure[key] + skill.cout, RACES[s.peuple][key]);
+    addHistory(`Initie avec ${skill.name} (+${skill.cout} ${skill.axe}).`);
+  });
+}
+function consumeSlot(skillId){
+  setState(s => {
+    if(!s.consumedSlots.includes(skillId)) s.consumedSlots.push(skillId);
+    const skill = s.emplacements.find(x => x.id === skillId);
+    addHistory(`Emplacement consommé : ${skill ? skill.name : skillId}.`);
+  });
+}
+function restoreSlot(skillId){
+  setState(s => {
+    s.consumedSlots = s.consumedSlots.filter(id => id !== skillId);
+    const skill = s.emplacements.find(x => x.id === skillId);
+    addHistory(`Emplacement restauré : ${skill ? skill.name : skillId}.`);
+  });
+}
+function drawCards(count){
+  setState(s => {
+    if(s.hand.length > 0 || s.previewTopCard) return;
+    if(canUseVeilleDesLampes() && s.drawPile.length > 0){
+      s.previewTopCard = s.drawPile[0];
+      s.pendingDrawCount = count;
+      addHistory(`Veille des Lampes : ${s.previewTopCard.name} est révélée avant la pioche.`);
+      return;
+    }
+    let pile = shuffleArray([...s.drawPile]);
+    const hand = [];
+    for(let i=0;i<count;i++){
+      if(!pile.length) break;
+      hand.push(pile.shift());
+    }
+    s.drawPile = pile;
+    s.hand = hand;
+    addHistory(`Pioche de pression : ${hand.length} carte${hand.length > 1 ? "s" : ""}.`);
+  });
+}
+function playFromHand(instanceId){
+  setState(s => {
+    const card = s.hand.find(c => c.instanceId === instanceId);
+    if(!card) return;
+    const unplayed = s.hand.filter(c => c.instanceId !== instanceId);
+    const key = AXIS_KEY[card.axe];
+    s.hand = [];
+    s.discardPile = [...s.discardPile, card];
+    s.drawPile = shuffleArray([...s.drawPile, ...unplayed]);
+    s.usure[key] = clampUsure(s.usure[key] + card.cout, RACES[s.peuple][key]);
+    addHistory(`Joue ${card.name} depuis la main (+${card.cout} ${card.axe}) ; les autres cartes repartent dans le deck, la carte jouée va en défausse.`);
+  });
+}
+function rebuildDrawPileFromVisibleDeck(){
+  setState(s => {
+    s.drawPile = shuffleArray([...s.drawPile, ...s.hand]);
+    s.hand = [];
+    s.previewTopCard = null;
+    s.pendingDrawCount = 0;
+    addHistory("Deck remélangé : les cartes piochées retournent dans le deck.");
+  });
+}
+function shortRest(){
+  setState(s => {
+    s.drawPile = shuffleArray([...s.drawPile, ...s.hand, ...s.discardPile]);
+    s.hand = [];
+    s.discardPile = [];
+    s.previewTopCard = null;
+    s.pendingDrawCount = 0;
+    addHistory("Repos court : toutes les cartes sont remélangées.");
+  });
+}
+
+renderAll();
+</script>
+</body>
+</html>
